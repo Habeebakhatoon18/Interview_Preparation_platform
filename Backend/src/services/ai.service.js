@@ -144,7 +144,10 @@ async function generateResumePdf({ resume, selfDescription, jobDescription }) {
 
     console.log("PDF generated successfully");
 
-    return pdfBuffer;
+    return {
+        html: jsonContent.html,
+        pdfBuffer
+    }
 
 } catch (error) {
     console.error("Resume PDF Generation Error:", error);

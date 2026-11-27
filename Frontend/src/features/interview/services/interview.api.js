@@ -48,10 +48,39 @@ export const getAllInterviewReports = async () => {
 
 
 /**
- * @description Service to generate resume pdf based on user self description, resume content and job description.
+ * Check if this plan already has a saved resume. Does not generate one.
  */
-export const generateResumePdf = async ({ interviewReportId }) => {
-    const response = await api.post(`/api/interview/resume/pdf/${interviewReportId}`, null, {
+export const getSavedResume = async (interviewReportId) => {
+    const response = await api.get(`/api/resume/saved/${interviewReportId}`)
+
+    return response.data
+}
+
+/**
+ * Generate a resume, or get the one already saved for this input.
+ */
+export const generateResume = async (interviewReportId) => {
+    const response = await api.post("/api/resume/generate", { interviewReportId })
+
+    return response.data
+}
+
+/**
+ * Load the saved PDF so it can be shown on the page.
+ */
+export const previewResume = async (resumeId) => {
+    const response = await api.get(`/api/resume/${resumeId}/preview`, {
+        responseType: "blob"
+    })
+
+    return response.data
+}
+
+/**
+ * Download the saved PDF. This does not generate a new one.
+ */
+export const downloadResume = async (resumeId) => {
+    const response = await api.get(`/api/resume/${resumeId}/download`, {
         responseType: "blob"
     })
 
