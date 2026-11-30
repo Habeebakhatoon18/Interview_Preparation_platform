@@ -2,6 +2,7 @@ import React, { useState, useRef } from 'react'
 import "../style/home.scss"
 import { useInterview } from '../hooks/useInterview.js'
 import { useNavigate } from 'react-router'
+import { useAuth } from '../../auth/hooks/useAuth.js'
 
 const Home = () => {
 
@@ -13,6 +14,18 @@ const Home = () => {
     const resumeInputRef = useRef()
 
     const navigate = useNavigate()
+    const { handleLogout } = useAuth()
+    const [ logoutError, setLogoutError ] = useState("")
+
+    const handleLogoutClick = async () => {
+        setLogoutError("")
+        try {
+            await handleLogout()
+            navigate("/login")
+        } catch (error) {
+            setLogoutError(error.response?.data?.message || error.message || "Could not log out. Please try again.")
+        }
+    }
 
     const handleGenerateReport = async () => {
         const resumeFile = resumeInputRef.current?.files?.[ 0 ]
@@ -53,7 +66,12 @@ const Home = () => {
                     <button className="app-nav__item app-nav__item--active" onClick={() => navigate("/")}>New plan</button>
                     <button className="app-nav__item" onClick={() => document.querySelector(".recent-plans")?.scrollIntoView({ behavior: "smooth" })}>My plans</button>
                 </nav>
-                <button className="profile-dot" aria-label="Profile" />
+                <div className="app-header__actions">
+                    {logoutError && <span className="logout-error" role="alert">{logoutError}</span>}
+                    <button className="logout-btn" onClick={handleLogoutClick}>
+                        Logout
+                    </button>
+                </div>
             </header>
 
             <main className="home-content">

@@ -48,14 +48,29 @@
     border-bottom: 3px solid #ff6338;
 }
 
-.profile-dot {
+.app-header__actions {
     justify-self: end;
-    width: 38px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.logout-btn {
     height: 38px;
+    width: auto;
+    padding: 0 16px;
     border: 1.5px solid #202020;
-    border-radius: 50%;
+    border-radius: 999px;
     background: #d8ef78;
+    box-shadow: 4px 4px 0 #202020;
+    color: #202020;
+    font: 800 13px "DM Sans", sans-serif;
     cursor: pointer;
+}
+
+.logout-error {
+    color: #b42318;
+    font-size: 12px;
 }
 
 .home-content {
