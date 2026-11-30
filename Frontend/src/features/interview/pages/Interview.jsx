@@ -48,15 +48,82 @@ const RoadMapDay = ({ day }) => (
 
 const Interview = () => {
     const [ activeNav, setActiveNav ] = useState('technical')
-    const { report, getReportById, loading, getResumePdf } = useInterview()
+    const [ view, setView ] = useState('plan')
+    const [ resumeId, setResumeId ] = useState(null)
+    const [ previewUrl, setPreviewUrl ] = useState(null)
+    const [ resumeMessage, setResumeMessage ] = useState("")
+    const [ resumeBusy, setResumeBusy ] = useState(false)
+    const [ resumeChecked, setResumeChecked ] = useState(false)
+    const { report, getReportById, loading, openSavedResume, createResume, saveResumeFile } = useInterview()
     const { interviewId } = useParams()
     const navigate = useNavigate()
+
+    const showResume = (resume) => {
+        if (!resume) return
+        setPreviewUrl((oldUrl) => {
+            if (oldUrl) window.URL.revokeObjectURL(oldUrl)
+            return resume.previewUrl
+        })
+        setResumeId(resume.resumeId)
+        setView('resume')
+    }
 
     useEffect(() => {
         if (interviewId) {
             getReportById(interviewId)
         }
     }, [ interviewId ])
+
+    useEffect(() => {
+        if (!report || report._id !== interviewId) return
+
+        let ignore = false
+
+        openSavedResume(interviewId)
+            .then((saved) => {
+                if (!ignore) showResume(saved)
+            })
+            .catch((error) => console.log(error))
+            .finally(() => {
+                if (!ignore) setResumeChecked(true)
+            })
+
+        return () => {
+            ignore = true
+        }
+    }, [ interviewId, report ])
+
+    useEffect(() => {
+        return () => {
+            if (previewUrl) {
+                window.URL.revokeObjectURL(previewUrl)
+            }
+        }
+    }, [ previewUrl ])
+
+    const onGenerateResume = async () => {
+        setResumeBusy(true)
+        setResumeMessage("")
+        try {
+            const resume = await createResume(interviewId)
+            showResume(resume)
+        } catch (error) {
+            console.log(error)
+            setResumeMessage("Could not generate the resume. Try again.")
+        } finally {
+            setResumeBusy(false)
+        }
+    }
+
+    const onDownloadResume = async () => {
+        if (!resumeId) return
+        try {
+            await saveResumeFile(resumeId)
+        } catch (error) {
+            console.log(error)
+            setResumeMessage("Could not download the resume.")
+        }
+    }
 
     if (loading || !report) {
         return (
@@ -77,9 +144,28 @@ const Interview = () => {
                     <button onClick={() => navigate("/")}>New plan</button>
                     <button className="interview-nav__active" onClick={() => setActiveNav("technical")}>My plans</button>
                 </nav>
-                <button onClick={() => { getResumePdf(interviewId) }} className="resume-download">
-                    Download tailored resume
-                </button>
+                <div className="resume-actions">
+                    {resumeChecked && !resumeId && (
+                        <button onClick={onGenerateResume} className="resume-download" disabled={resumeBusy}>
+                            {resumeBusy ? "Generating..." : "Generate Resume"}
+                        </button>
+                    )}
+                    {resumeId && view === 'resume' && (
+                        <button onClick={() => setView('plan')} className="resume-download resume-download--file">
+                            Back to plan
+                        </button>
+                    )}
+                    {resumeId && view === 'plan' && (
+                        <button onClick={() => setView('resume')} className="resume-download">
+                            View resume
+                        </button>
+                    )}
+                    {resumeId && (
+                        <button onClick={onDownloadResume} className="resume-download resume-download--file">
+                            Download
+                        </button>
+                    )}
+                </div>
             </header>
 
             <section className="interview-hero">
@@ -94,6 +180,23 @@ const Interview = () => {
                 </div>
             </section>
 
+            {resumeMessage && (
+                <p className="resume-preview__note">{resumeMessage}</p>
+            )}
+
+            {view === 'resume' && previewUrl && (
+                <section className="resume-preview">
+                    <div className="resume-preview__bar">
+                        <h2>Resume preview</h2>
+                        <button onClick={() => setView('plan')} className="resume-preview__back">
+                            Back to plan
+                        </button>
+                    </div>
+                    <iframe title="Resume preview" src={previewUrl} />
+                </section>
+            )}
+
+            {view === 'plan' && (
             <main className="interview-layout">
                 <section className="interview-main">
                     <nav className="section-tabs" aria-label="Plan categories">
@@ -170,6 +273,7 @@ const Interview = () => {
                     </section>
                 </aside>
             </main>
+            )}
         </div>
     )
 }
