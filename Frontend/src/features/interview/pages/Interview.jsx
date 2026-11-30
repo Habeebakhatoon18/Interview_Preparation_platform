@@ -109,7 +109,7 @@ const Interview = () => {
             showResume(resume)
         } catch (error) {
             console.log(error)
-            setResumeMessage("Could not generate the resume. Try again.")
+            setResumeMessage(error.response?.data?.message || "Could not generate the resume. Try again.")
         } finally {
             setResumeBusy(false)
         }

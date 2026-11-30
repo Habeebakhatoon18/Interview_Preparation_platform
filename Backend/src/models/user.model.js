@@ -1,4 +1,5 @@
 const mongoose = require("mongoose")
+const plans = require("../config/plans")
 
 
 const userSchema = new mongoose.Schema({
@@ -17,6 +18,12 @@ const userSchema = new mongoose.Schema({
     password: {
         type: String,
         required: true
+    },
+
+    plan: {
+        type: String,
+        enum: Object.keys(plans),
+        default: "free"
     }
 })
 

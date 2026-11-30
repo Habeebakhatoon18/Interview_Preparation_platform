@@ -2,6 +2,7 @@ const crypto = require("crypto")
 const interviewReportModel = require("../models/interviewReport.model")
 const resumeModel = require("../models/resume.model")
 const { generateResumePdf } = require("../services/ai.service")
+const { reserveDailyUse, releaseDailyUse } = require("../services/usage.service")
 
 function makeInputHash(interviewReport) {
     const text = [
@@ -73,27 +74,40 @@ async function generateResumeController(req, res) {
         })
     }
 
+    const slot = await reserveDailyUse(req.user.id, "resume")
+
+    if (!slot.ok) {
+        return res.status(429).json({
+            message: slot.message
+        })
+    }
+
     const { resume, jobDescription, selfDescription } = interviewReport
     const inputHash = makeInputHash(interviewReport)
 
-    const { html, pdfBuffer } = await generateResumePdf({ resume, jobDescription, selfDescription })
+    try {
+        const { html, pdfBuffer } = await generateResumePdf({ resume, jobDescription, selfDescription })
 
-    const newResume = await resumeModel.create({
-        user: req.user.id,
-        interviewReport: interviewReport._id,
-        resume,
-        jobDescription,
-        selfDescription,
-        inputHash,
-        html,
-        pdf: Buffer.from(pdfBuffer)
-    })
+        const newResume = await resumeModel.create({
+            user: req.user.id,
+            interviewReport: interviewReport._id,
+            resume,
+            jobDescription,
+            selfDescription,
+            inputHash,
+            html,
+            pdf: Buffer.from(pdfBuffer)
+        })
 
-    res.status(201).json({
-        message: "Resume generated successfully.",
-        resumeId: newResume._id,
-        cached: false
-    })
+        res.status(201).json({
+            message: "Resume generated successfully.",
+            resumeId: newResume._id,
+            cached: false
+        })
+    } catch (error) {
+        await releaseDailyUse(req.user.id, "resume")
+        throw error
+    }
 }
 
 
